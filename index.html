@@ -1213,7 +1213,13 @@ function showPassage(){
   s.classList.remove('hidden');$('review').classList.add('on');
 }
 function readSeg(k){
-  if(!window.speechSynthesis)return;stopSpeak();unlockSpeech();
+  stopSpeak();
+  // ưu tiên file MP3 giống phần Listening: tìm các câu thuộc đoạn k
+  {const pi=choice[cur.id]||0;if(hasMp3(cur.id,pi)){let start=0;
+    for(let j=0;j<k;j++)start+=cur.segs[j][1].split(/(?<=[.!?])\s+/).filter(s=>s.trim()).length;
+    const n=cur.segs[k][1].split(/(?<=[.!?])\s+/).filter(s=>s.trim()).length;
+    playMp3(Array.from({length:n},(_,i)=>mp3Name(cur.id,pi,start+i)),0.85);return}}
+  if(!window.speechSynthesis)return;unlockSpeech();
   const [sp,tx]=cur.segs[k],vm=assign(castNow(),ckey()),m=vm[sp];
   const u=new SpeechSynthesisUtterance(tx);u.lang='en-US';u.rate=Math.min(1.4,0.85*m.r);u.pitch=m.p;if(m.v)u.voice=m.v;
   speechSynthesis.speak(u);

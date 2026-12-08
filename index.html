@@ -1333,16 +1333,18 @@ fetch('audio/manifest.json').then(r=>r.ok?r.json():[]).then(a=>{MP3=new Set(a);i
 const sentList=c=>{const o=[];c.segs.forEach(([sp,tx])=>tx.split(/(?<=[.!?])\s+/).forEach(s=>{if(s.trim())o.push({sp,tx:s.trim()})}));return o};
 const mp3Name=(cid,pi,n)=>cid+'_'+pi+'_'+n+'.mp3';
 const hasMp3=(cid,pi)=>sentList(clipById(cid)).every((s,n)=>MP3.has(mp3Name(cid,pi,n)));
+// dùng lại MỘT phần tử audio: iPhone chỉ cho phát tiếp nếu cùng phần tử đã được mở khóa bằng thao tác bấm
+const MP=new Audio();MP.preload='auto';
 function playMp3(files,rate,onEnd){
-  stopMp3();let i=0;speaking=true;
+  stopMp3();let i=0;speaking=true;player=MP;
   const next=()=>{
     if(i>=files.length||!speaking){speaking=false;onEnd&&onEnd();return}
-    player=new Audio('audio/'+files[i++]);player.playbackRate=rate;player.preservesPitch=true;
-    player.onended=()=>setTimeout(next,250);player.onerror=()=>{speaking=false;onEnd&&onEnd()};
-    player.play().catch(()=>{speaking=false;onEnd&&onEnd()});
+    MP.src='audio/'+files[i++];MP.playbackRate=rate;MP.defaultPlaybackRate=rate;try{MP.preservesPitch=true}catch(e){}
+    MP.onended=()=>setTimeout(next,250);MP.onerror=()=>setTimeout(next,100);
+    const p=MP.play();if(p&&p.catch)p.catch(()=>{speaking=false;showVoiceHelp(false);onEnd&&onEnd()});
   };next();
 }
-function stopMp3(){if(player){player.pause();player.onended=null;player=null}}
+function stopMp3(){try{MP.pause();MP.onended=null;MP.onerror=null}catch(e){};player=null}
 function updVoiceBadge(){const b=document.getElementById('vBadge');if(!b||!cur)return;const ok=hasMp3(cur.id,choice[cur.id]||0);b.textContent=ok?'🎙️ Giọng AI tự nhiên':'Giọng trình duyệt';b.className='vbadge'+(ok?' on':'')}
 // ---------- Lịch sử học tập ----------
 let hist=[];

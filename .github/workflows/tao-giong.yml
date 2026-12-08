@@ -1,0 +1,31 @@
+name: Tao giong MP3
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tao_giong.py
+      - .github/workflows/tao-giong.yml
+permissions:
+  contents: write
+concurrency:
+  group: tao-giong
+  cancel-in-progress: true
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install edge-tts
+      - run: python tao_giong.py
+      - name: Luu file MP3 vao repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add audio
+          git commit -m "Tao file giong MP3" || echo "Khong co thay doi"
+          git pull --rebase
+          git push

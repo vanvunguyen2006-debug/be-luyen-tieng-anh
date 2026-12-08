@@ -676,13 +676,16 @@ canvas{display:block;width:100%;height:70px;margin:16px 0 4px;background:color-m
 
 <div id="v-feed" class="view hidden"><div class="wrap">
   <h2 class="pagetitle">Góp ý</h2>
-  <p class="lead">Trang này không gửi được thư trực tiếp. Hãy soạn nội dung, bấm sao chép rồi gửi cho tác giả qua kênh bạn dùng.</p>
-  <form class="feedform" id="feedForm">
-    <label for="fMail">Email của bạn (không bắt buộc)<input type="text" id="fMail" autocomplete="off"></label>
-    <label for="fType">Loại góp ý<select id="fType"><option>Lỗi bài nghe hoặc đáp án</option><option>Giọng đọc</option><option>Giao diện</option><option>Ý tưởng tính năng mới</option></select></label>
-    <label for="fMsg">Mô tả<textarea id="fMsg" placeholder="Bài nào, câu nào, bạn thấy gì?"></textarea></label>
-    <div class="actions" style="margin-top:0"><button class="cta" id="fCopy" type="submit">Sao chép nội dung góp ý</button></div>
-    <p class="legend" id="fOk"></p>
+  <p class="lead">Góp ý của bạn sẽ được gửi thẳng tới email của tác giả. Cảm ơn bạn đã giúp web tốt hơn!</p>
+  <form class="feedform" id="feedForm" name="gop-y" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="gop-y">
+    <p class="hidden"><label>Không điền ô này <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <label for="fName">Tên của bạn (không bắt buộc)<input type="text" id="fName" name="ten" maxlength="60" autocomplete="name"></label>
+    <label for="fMail">Email của bạn (không bắt buộc, để tác giả trả lời)<input type="email" id="fMail" name="email" autocomplete="email"></label>
+    <label for="fType">Loại góp ý<select id="fType" name="loai"><option>Lỗi bài nghe hoặc đáp án</option><option>Giọng đọc</option><option>Giao diện</option><option>Ý tưởng tính năng mới</option><option>Khác</option></select></label>
+    <label for="fMsg">Mô tả<textarea id="fMsg" name="noi-dung" required maxlength="3000" placeholder="Bài nào, câu nào, bạn thấy gì?"></textarea></label>
+    <div class="actions" style="margin-top:0"><button class="cta" id="fSend" type="submit">📨 Gửi góp ý</button><button class="sbtn" id="fCopy" type="button">Sao chép nội dung</button></div>
+    <p class="legend" id="fOk" aria-live="polite"></p>
   </form>
 </div></div>
 
@@ -1505,12 +1508,22 @@ $('pReset').onclick=()=>{
 };
 
 // ---------- Góp ý ----------
-$('feedForm').onsubmit=e=>{
+const fbText=()=>'Tên: '+($('fName').value.trim()||'(không ghi)')+'\nEmail: '+($('fMail').value.trim()||'(không ghi)')+'\nLoại góp ý: '+$('fType').value+'\nNội dung: '+$('fMsg').value.trim();
+$('fCopy').onclick=()=>{const ok=$('fOk');
+  try{navigator.clipboard.writeText(fbText()).then(()=>{ok.textContent='Đã sao chép nội dung.'},()=>{ok.textContent='Không sao chép được, hãy bôi đen và sao chép thủ công.'})}catch(err){ok.textContent='Không sao chép được.'}};
+$('feedForm').onsubmit=async e=>{
   e.preventDefault();
-  const txt='Email: '+($('fMail').value.trim()||'(không ghi)')+'\nLoại góp ý: '+$('fType').value+'\nNội dung: '+$('fMsg').value.trim();
-  const ok=$('fOk');
-  try{navigator.clipboard.writeText(txt).then(()=>{ok.textContent='Đã sao chép. Hãy dán vào tin nhắn gửi cho tác giả.'},()=>{ok.textContent='Không sao chép được. Hãy chọn và sao chép nội dung thủ công.'})}
-  catch(err){ok.textContent='Không sao chép được. Hãy chọn và sao chép nội dung thủ công.'}
+  const ok=$('fOk'),btn=$('fSend'),f=$('feedForm');
+  if(!$('fMsg').value.trim()){ok.textContent='Hãy viết nội dung góp ý trước khi gửi.';$('fMsg').focus();return}
+  btn.disabled=true;btn.textContent='Đang gửi…';ok.textContent='';
+  try{
+    const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()});
+    if(!r.ok)throw new Error(r.status);
+    ok.textContent='✓ Đã gửi góp ý tới tác giả. Cảm ơn bạn!';f.reset();sfx.good();
+  }catch(err){
+    ok.textContent='Chưa gửi được (cần mở web qua link beluyentienganh.netlify.app và có mạng). Bạn có thể bấm "Sao chép nội dung" rồi gửi cho tác giả.';
+  }
+  btn.disabled=false;btn.textContent='📨 Gửi góp ý';
 };
 
 
